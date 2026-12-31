@@ -141,3 +141,26 @@ python test_session_proxy.py
 | `ModuleNotFoundError: replica`              | Chưa `cd` vào `lab7_session_proxy`                                                            |
 | Lỗi in tiếng Việt trên PowerShell           | `chcp 65001`                                                                                  |
 | Demo in ra thiếu dòng `Guarantee Preserved` | Lỗi thật (ConsistencyError) — xem log dòng `Recovery failed` phía trên                        |
+
+## 11. Kết quả thực thi và ảnh chụp màn hình
+
+Chương trình đã chạy thật trên máy (Python 3.11, Windows 11), ảnh chụp nằm trong `screenshots/`:
+
+| Ảnh | Chạy lệnh gì | Kết quả thấy trong ảnh | File sinh ra |
+| --- | --- | --- | --- |
+| `screenshots/runDemo.png` | `python run_demo.py` | **KỊCH BẢN 3: Độc lập phiên làm việc giữa các Client** — mỗi client có Session Vector riêng (`Bob/S2` là `(0,0,2)`), proxy kéo write-set còn thiếu (`[PROXY] Fetching missing Write Set ... from S2 -> Applying to S3...`), `Read-Your-Writes Guarantee Preserved!`; **KỊCH BẢN 4: Ghi đồng thời ở S1/S2, đọc tại S3** — S3 có `Clock=(2,2,1)`, proxy kéo write-set từ S1/S2, `Read-Your-Writes Guarantee Preserved!`, kết thúc `[SYSTEM] Kiểm chứng: S3 trả 'NEW' đúng như write mới nhất của client.`; cuối cùng **`KẾT LUẬN THỰC NGHIỆM: 100% các kịch bản kiểm thử thành công`** và `Toàn bộ giao tiếp Proxy <-> Replica đi qua TCP socket thật (ports 8401-8403).` | `trace_output.log` |
+| `screenshots/runTest.png` | `python test_session_proxy.py -v` | 7 test chạy qua socket thật: RYW (ghi ở S1, đọc S2 stale → proxy kéo write-set), Monotonic Reads (đọc S2 rồi S3 stale → kéo thêm), Session Vector của từng client, không ghi đè mù khi ghi đồng thời — cuối cùng **`Ran 7 tests in 0.003s` — `OK`** | `test_output.log` |
+
+- `trace_output.log`: log demo 4 kịch bản; `test_output.log`: log 7 test.
+- `run_demo.py` tự khởi động và dừng 3 replica (port 8401–8403), không sinh thêm file dữ liệu nào khác.
+
+## 12. Dữ liệu mẫu, file sinh ra và kết quả kiểm tra
+
+Đã chạy lại khi hoàn thiện: `python test_session_proxy.py` → **Ran 7 tests — OK**. `python run_demo.py` đã chạy trước đó (log `trace_output.log`, ảnh `screenshots/runDemo.png`).
+
+| File | Dữ liệu mẫu | Sinh ra khi chạy | Có trên GitHub |
+| --- | --- | --- | --- |
+| `run_demo.py` | 4 kịch bản cố định với key mẫu: `Profile Name=Alice`, `Status=Busy`, `Balance=$500`, `shared_key=OLD` → một client khác ghi `shared_key=NEW`, 3 client khác nhau (client_a/b/c) để thử session isolation | `trace_output.log` (log lần chạy) | Có |
+| `test_session_proxy.py` | 7 ca kiểm thử qua TCP socket thật (cổng 8401–8403): RYW, monotonic reads, session vector, write-set apply, không ghi đè mù | `test_output.log` (log lần chạy test) | Có |
+| `proxy.py`, `replica.py` | Mỗi replica khởi tạo `store = {}` rỗng lúc bị khởi động; dữ liệu chỉ đến từ lệnh ghi của demo/test | — | Có |
+| `trace_output.log`, `test_output.log` | — | Log lần chạy demo & test thật | Có |
